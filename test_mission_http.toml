@@ -1,0 +1,27 @@
+[[config]]
+path_to_protobuf = "src/proto/"
+emit_interval_ms = 10
+staleness_ms = 300
+
+[[inputs]]
+address = "127.0.0.1:38080"
+priority = 1
+protobuf = "Mission.proto"
+transport = "http"
+path = "/mission"
+layer = "mission"
+
+[[inputs]]
+address = "127.0.0.1:38081"
+priority = 2
+protobuf = "Mission.proto"
+transport = "http"
+path = "/mission"
+layer = "mission"
+
+[[outputs]]
+address = "127.0.0.1:39000"
+protobuf = "Mission.proto"
+transport = "http"
+path = "/mission"
+layer = "mission"
