@@ -1,0 +1,125 @@
+# =============================================================================
+# BLUE multiplexer (pi5 / far side)
+#
+# Three independent layers, mirrored from the rove-ui topology diagram:
+#
+#   control    3:1 UDP fan-in   [LTE, Microhard, LoRa] --> pi5-service
+#   telemetry  1:3 UDP fan-out  pi5-service --> [LTE, Microhard, LoRa]
+#   mission    1:1 HTTP (REST)  far side egress --> local pi5 service
+#   camera     1:1 HTTP (REST)  far side egress --> local pi5 service
+#
+# Host map:
+#   192.168.2.2  = far side / pi5 local side (inputs we bind, control out)
+#   192.168.2.4  = rove-ui / SteamDeck side (telemetry + REST egress)
+#
+# Priorities: LOWER number wins; equal priority breaks by freshest timestamp.
+# A winner that goes silent for `staleness_ms` is dropped.
+# =============================================================================
+
+[[config]]
+path_to_protobuf = "src/proto/"
+emit_interval_ms = 50
+staleness_ms = 500
+
+# -----------------------------------------------------------------------------
+# CONTROL — 3:1 UDP fan-in
+# Control streams arrive from the SteamDeck over all three radios. 
+# The Pi5 multiplexer forwards the highest-priority *fresh* link to the local service.
+# Priority matches telemetry expectations: Microhard > LTE > LoRa.
+# -----------------------------------------------------------------------------
+[[inputs]]                        # Received on Pi5 via Microhard
+address = "192.168.2.2:7002"
+priority = 1
+protobuf = "RoveControl.proto"
+transport = "udp"
+layer = "control"
+
+[[inputs]]                        # Received on Pi5 via LTE VPN
+address = "10.0.0.2:7001"
+priority = 2
+protobuf = "RoveControl.proto"
+transport = "udp"
+layer = "control"
+
+[[inputs]]                        # Received on Pi5 via LoRa
+address = "0.0.0.0:7003"
+priority = 3
+protobuf = "RoveControl.proto"
+transport = "udp"
+layer = "control"
+
+[[outputs]]                       # Sending to Pi5's local robot control service
+address = "192.168.2.2:2000"
+protobuf = "RoveControl.proto"
+transport = "udp"
+layer = "control"
+
+# -----------------------------------------------------------------------------
+# TELEMETRY — 1:3 UDP fan-out
+# One telemetry stream from the Pi5 robot service is replicated to all three 
+# radios back to the SteamDeck (same host 192.168.2.4, different ports).
+# -----------------------------------------------------------------------------
+[[inputs]]                        # From telemetry service on Pi5
+address = "192.168.2.2:2002"
+priority = 1
+protobuf = "RoveTelemetry.proto"
+transport = "udp"
+layer = "telemetry"
+
+[[outputs]]                       # To SteamDeck via Microhard
+address = "192.168.2.4:2004"
+protobuf = "RoveTelemetry.proto"
+transport = "udp"
+layer = "telemetry"
+
+[[outputs]]                       # To SteamDeck via LTE
+address = "192.168.2.4:2003"
+protobuf = "RoveTelemetry.proto"
+transport = "udp"
+layer = "telemetry"
+
+[[outputs]]                       # To SteamDeck via LoRa
+address = "192.168.2.4:2005"
+protobuf = "RoveTelemetry.proto"
+transport = "udp"
+layer = "telemetry"
+
+# -----------------------------------------------------------------------------
+# MISSION — 1:1 HTTP (REST POST passthrough)
+# Receives the forwarded Mission on the radio egress and passes it to the 
+# actual local Pi5 mission handling backend service.
+# -----------------------------------------------------------------------------
+[[inputs]]
+address = "192.168.2.2:7004"    # Received on Pi5 via Microhard egress
+priority = 1
+protobuf = "Mission.proto"
+transport = "http"
+path = "/mission"
+layer = "mission"
+
+[[outputs]]
+address = "192.168.2.2:2001"    # Sent to local Pi5 backend service
+protobuf = "Mission.proto"
+transport = "http"
+path = "/mission"
+layer = "mission"
+
+# -----------------------------------------------------------------------------
+# CAMERA SWITCH — 1:1 HTTP (REST POST passthrough)
+# Same radio egress host:port as mission, routed by the distinct path to the
+# local camera management service.
+# -----------------------------------------------------------------------------
+[[inputs]]
+address = "192.168.2.2:7004"    # Received on Pi5 via Microhard egress
+priority = 1
+protobuf = "CameraSwitch.proto"
+transport = "http"
+path = "/camera"
+layer = "camera"
+
+[[outputs]]
+address = "192.168.2.2:2001"    # Sent to local Pi5 camera service
+protobuf = "CameraSwitch.proto"
+transport = "http"
+path = "/camera"
+layer = "camera"

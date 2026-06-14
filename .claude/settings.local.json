@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cargo test *)",
+      "Bash(./target/debug/udp_multiplexer --config green_multiplexer.toml)",
+      "Bash(cargo run *)",
+      "Bash(sed -e 's/192\\\\.168\\\\.2\\\\.4/127.0.0.1/g' -e 's/192\\\\.168\\\\.2\\\\.2/127.0.0.1/g' green_multiplexer.toml)",
+      "Bash(timeout 3 ./target/debug/udp_multiplexer --config /tmp/green_loopback.toml)",
+      "Bash(chmod +x install.sh uninstall.sh)",
+      "Bash(bash -n install.sh)",
+      "Bash(bash -n uninstall.sh)",
+      "Bash(command -v shellcheck)",
+      "Bash(shellcheck install.sh uninstall.sh)",
+      "Bash(./install.sh)",
+      "Bash(echo \"exit=$?\")",
+      "Bash(./install.sh --bogus)",
+      "Bash(sudo -n true)"
+    ]
+  }
+}
