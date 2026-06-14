@@ -66,15 +66,15 @@ protobuf = "RoveTelemetry.proto"
 transport = "udp"
 layer = "telemetry"
 
-[[inputs]]                        # Received on SteamDeck via LTE VPN
-address = "192.168.2.4:2003"
+[[inputs]]                        # Received on SteamDeck via LTE VPN (steamdeck's 10.0.0.x)
+address = "10.0.0.4:2003"
 priority = 2
 protobuf = "RoveTelemetry.proto"
 transport = "udp"
 layer = "telemetry"
 
-[[inputs]]                        # Received on SteamDeck via LoRa
-address = "192.168.2.4:2005"
+[[inputs]]                        # Received on SteamDeck via LoRa (from local LoRa proxy on :2005)
+address = "0.0.0.0:2005"
 priority = 3
 protobuf = "RoveTelemetry.proto"
 transport = "udp"
